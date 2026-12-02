@@ -33,6 +33,8 @@ CSS = """
   --ko:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Nanum Gothic",
        system-ui,sans-serif;
   --zh:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --ja:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",
+       system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -150,6 +152,7 @@ tr:last-child td { border-bottom:0; }
 td.en { color:var(--ink); max-width:290px; }
 td.ko { font-family:var(--ko); max-width:270px; }
 td.ko.zh { font-family:var(--zh); }
+td.ko.ja, td.en.ja { font-family:var(--ja); }
 td.ko.best { background:color-mix(in srgb,var(--good) 9%,transparent); }
 .tick {
   display:inline-flex; align-items:center; gap:5px; margin-top:5px;
@@ -252,8 +255,13 @@ def render(results: dict) -> str:
         "en>ko": ("english", "korean"),
         "ko>en": ("korean", "english"),
         "en>zh": ("english", "traditional chinese"),
+        "ja>en": ("japanese", "english"),
+        "en>ja": ("english", "japanese"),
     }.get(direction, ("english", "korean"))
-    target_cls = " zh" if direction == "en>zh" else ""
+    target_cls = {"en>zh": " zh", "en>ja": " ja"}.get(direction, "")
+    # The "en" row key holds whatever was SPOKEN, so spoken Japanese needs
+    # its own font class on the source column too.
+    source_cls = " ja" if direction == "ja>en" else ""
 
     flags = {n: throttle(rows, n) for n in providers}
     judged_any = any(s["judged"] for s in summary.values())
@@ -401,7 +409,7 @@ def render(results: dict) -> str:
         secs = row.get("audio_ms", 0) / 1000
         out.append(
             f'<tr><td class="stamp">{int(secs // 60)}:{int(secs % 60):02d}</td>'
-            f'<td class="en">{esc(row["en"])}'
+            f'<td class="en{source_cls}">{esc(row["en"])}'
         )
         if verdict and verdict.get("note"):
             out.append(f'<div class="note">{esc(verdict["note"])}</div>')

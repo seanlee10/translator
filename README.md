@@ -1,6 +1,6 @@
 # Live Caption Translator
 
-Speak English into your microphone; see English and Korean (or Traditional Chinese, for a Taiwanese audience) captions side by side
+Speak English, Korean, or Japanese into your microphone; see the original and its translation (English ↔ Korean, English ↔ Japanese, or English → Traditional Chinese for a Taiwanese audience) captions side by side
 in real time. Deepgram transcribes; Claude Haiku 5.5, Qwen3.6-27B, or Grok 4.20
 (non-reasoning) translates — switchable mid-session so you can compare them on
 the same speech.
@@ -169,7 +169,7 @@ touching code.
 | Variable | Default | Effect |
 |---|---|---|
 | `DEFAULT_PROVIDER` | `anthropic` | Which model (`anthropic`, `groq`, or `xai`) a new session starts with — falls back to the first configured provider (with a warning) if this one's key isn't set |
-| `DEFAULT_DIRECTION` | `en>ko` | Which way to translate when the browser doesn't say. `en>ko`, `ko>en`, or `en>zh` (Traditional Chinese, Taiwan). |
+| `DEFAULT_DIRECTION` | `en>ko` | Which way to translate when the browser doesn't say. `en>ko`, `ko>en`, `en>zh` (Traditional Chinese, Taiwan), `ja>en`, or `en>ja`. |
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Claude model used for translation |
 | `GROQ_MODEL` | `qwen/qwen3.6-27b` | Groq model used for translation |
 | `XAI_MODEL` | `grok-4.20-0309-non-reasoning` | xAI Grok model used for translation |

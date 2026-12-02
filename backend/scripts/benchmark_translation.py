@@ -111,6 +111,14 @@ _TAIWAN_SCRIPT_NOTE = (
     "failures: the audience reads Traditional Chinese as used in Taiwan.\n"
 )
 
+# en>ja asks for polite です/ます form (EN_TO_JA.target_rule); a judge not
+# told so would score a fluent plain-form answer as if it met the brief.
+_JAPANESE_POLITE_NOTE = (
+    "  Plain form (だ/である調) or romaji count as fluency failures: the "
+    "audience expects polite Japanese (です/ます調).\n"
+)
+_SCRIPT_NOTES = {"zh": _TAIWAN_SCRIPT_NOTE, "ja": _JAPANESE_POLITE_NOTE}
+
 
 def build_judge_system(settings, direction) -> str:
     register_axis = (
@@ -123,7 +131,7 @@ def build_judge_system(settings, direction) -> str:
         target_label=direction.target_label,
         register_axis=register_axis,
         register_field=register_field,
-        script_note=_TAIWAN_SCRIPT_NOTE if direction.target_slot == "zh" else "",
+        script_note=_SCRIPT_NOTES.get(direction.target_slot, ""),
     )
 
 
