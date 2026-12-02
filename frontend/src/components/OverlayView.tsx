@@ -59,6 +59,7 @@ export function OverlayView() {
             >
               <p
                 className="overlay-source"
+                lang={direction.sourceHtmlLang}
                 style={{ fontSize: `${Math.max(20, snapshot.fontSize * 0.7)}px` }}
               >
                 {sourceTextOf(phrase, direction) ?? ""}

@@ -1,8 +1,8 @@
 import type { Phrase } from "./hooks/useCaptionSocket";
 
-export type DirectionId = "en>ko" | "ko>en" | "en>zh";
+export type DirectionId = "en>ko" | "ko>en" | "en>zh" | "ja>en" | "en>ja";
 /** The wire's LANGUAGE slots (TranscriptOut / CaptionOut fields). */
-export type LanguageSlot = "en" | "ko" | "zh";
+export type LanguageSlot = "en" | "ko" | "zh" | "ja";
 
 export interface DirectionInfo {
   id: DirectionId;
@@ -10,6 +10,9 @@ export interface DirectionInfo {
   label: string;
   sourceLang: LanguageSlot;
   targetLang: LanguageSlot;
+  /** BCP 47 tag for the source text's `lang` attribute, so spoken Japanese
+   * is not drawn with Chinese glyph variants. */
+  sourceHtmlLang: string;
   /** BCP 47 tag for the target text's `lang` attribute, so the browser
    * picks a Traditional-Chinese (not Simplified/Japanese) glyph set. */
   targetHtmlLang: string;
@@ -35,6 +38,7 @@ export const DIRECTIONS: DirectionInfo[] = [
     id: "en>ko",
     label: "English → 한국어",
     sourceLang: "en",
+    sourceHtmlLang: "en",
     targetLang: "ko",
     sourceLabel: "English",
     targetLabel: "한국어",
@@ -45,6 +49,7 @@ export const DIRECTIONS: DirectionInfo[] = [
     id: "ko>en",
     label: "한국어 → English",
     sourceLang: "ko",
+    sourceHtmlLang: "ko",
     targetLang: "en",
     sourceLabel: "한국어",
     targetLabel: "English",
@@ -55,11 +60,34 @@ export const DIRECTIONS: DirectionInfo[] = [
     id: "en>zh",
     label: "English → 繁體中文",
     sourceLang: "en",
+    sourceHtmlLang: "en",
     targetLang: "zh",
     sourceLabel: "English",
     targetLabel: "繁體中文",
     targetHtmlLang: "zh-Hant-TW",
     translatingPlaceholder: "翻譯中…",
+  },
+  {
+    id: "ja>en",
+    label: "日本語 → English",
+    sourceLang: "ja",
+    sourceHtmlLang: "ja",
+    targetLang: "en",
+    sourceLabel: "日本語",
+    targetLabel: "English",
+    targetHtmlLang: "en",
+    translatingPlaceholder: "Translating…",
+  },
+  {
+    id: "en>ja",
+    label: "English → 日本語",
+    sourceLang: "en",
+    sourceHtmlLang: "en",
+    targetLang: "ja",
+    sourceLabel: "English",
+    targetLabel: "日本語",
+    targetHtmlLang: "ja",
+    translatingPlaceholder: "翻訳中…",
   },
 ];
 
@@ -70,15 +98,15 @@ export function directionById(id: string): DirectionInfo {
   return DIRECTIONS.find((d) => d.id === id) ?? DEFAULT_DIRECTION;
 }
 
-type Slotted = Pick<Phrase, "en" | "ko"> & { zh?: string | null };
+type Slotted = Pick<Phrase, "en" | "ko"> & { zh?: string | null; ja?: string | null };
 
-/** Read one language slot; a missing `zh` reads as null. */
+/** Read one language slot; a missing `zh` or `ja` reads as null. */
 function slot(phrase: Slotted, lang: LanguageSlot): string | null {
   return phrase[lang] ?? null;
 }
 
 /**
- * The spoken side of a phrase. The wire's `en`/`ko`/`zh` are LANGUAGE
+ * The spoken side of a phrase. The wire's `en`/`ko`/`zh`/`ja` are LANGUAGE
  * slots, so role is derived here — the frontend mirror of
  * Direction.to_slots, and the only place the frontend decides it.
  */

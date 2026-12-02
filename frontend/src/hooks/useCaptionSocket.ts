@@ -15,8 +15,8 @@ export type PhraseStatus = "interim" | "provisional" | "final" | "error";
 export interface Phrase {
   phraseId: number;
   // LANGUAGE slots, not source/target roles: `en` is always the English
-  // text, `ko` always the Korean and `zh` always the Chinese, whichever was
-  // spoken. Any may be null — a transcript event carries only the source side, and a failed
+  // text, `ko` always the Korean, `zh` always the Chinese and `ja` always
+  // the Japanese, whichever was spoken. Any may be null — a transcript event carries only the source side, and a failed
   // translation never fills the target side at all. Use sourceTextOf /
   // targetTextOf from ../directions to read them by role.
   en: string | null;
@@ -25,6 +25,8 @@ export interface Phrase {
   // literals that predate the en>zh direction keep type-checking; a
   // missing field means null.
   zh?: string | null;
+  // Optional for the same reason as `zh`.
+  ja?: string | null;
   status: PhraseStatus;
   provider: Provider | null;
   latencyMs: number | null;
@@ -51,16 +53,18 @@ type ServerEvent =
       en: string | null;
       ko: string | null;
       zh?: string | null;
+      ja?: string | null;
       status: "interim";
     }
   | {
       type: "caption";
       phrase_id: number;
-      // Exactly two of the three are non-null: the direction's source and
+      // Exactly two of the four are non-null: the direction's source and
       // target (enforced server-side by CaptionOut's validator).
       en: string | null;
       ko: string | null;
       zh?: string | null;
+      ja?: string | null;
       status: "provisional" | "final";
       provider: Provider;
       latency_ms: number;
@@ -105,6 +109,7 @@ export function mergePhrase(existing: Phrase, next: Phrase): Phrase {
         en: next.en ?? existing.en,
         ko: next.ko ?? existing.ko,
         zh: next.zh ?? existing.zh,
+        ja: next.ja ?? existing.ja,
       };
     }
     return existing;
@@ -119,6 +124,7 @@ export function mergePhrase(existing: Phrase, next: Phrase): Phrase {
       en: next.en ?? existing.en,
       ko: next.ko ?? existing.ko,
       zh: next.zh ?? existing.zh,
+      ja: next.ja ?? existing.ja,
       status: next.status,
       provider: next.provider ?? existing.provider,
       latencyMs: next.latencyMs ?? existing.latencyMs,
@@ -148,6 +154,7 @@ export function applyPhraseError(
     en: direction.targetLang === "en" ? null : existing.en,
     ko: direction.targetLang === "ko" ? null : existing.ko,
     zh: direction.targetLang === "zh" ? null : existing.zh,
+    ja: direction.targetLang === "ja" ? null : existing.ja,
     provider: null,
     latencyMs: null,
     status: "error",
@@ -208,6 +215,7 @@ export function useCaptionSocket(url: string) {
           en: null,
           ko: null,
           zh: null,
+          ja: null,
           status: "error",
           provider: null,
           latencyMs: null,
@@ -265,7 +273,7 @@ export function useCaptionSocket(url: string) {
           // keeps the source text on screen even when translation later
           // fails) — but per phraseDisplay.ts, an "interim" status is never
           // terminal, so TranscriptView never renders it as changing text.
-          // It only drives the loader's presence. Exactly one of en/ko/zh is
+          // It only drives the loader's presence. Exactly one of en/ko/zh/ja is
           // non-null on the wire; mergePhrase relies on that to leave the
           // other slot untouched.
           upsert({
@@ -273,6 +281,7 @@ export function useCaptionSocket(url: string) {
             en: message.en ?? null,
             ko: message.ko ?? null,
             zh: message.zh ?? null,
+            ja: message.ja ?? null,
             status: "interim",
             provider: null,
             latencyMs: null,
@@ -285,6 +294,7 @@ export function useCaptionSocket(url: string) {
             en: message.en,
             ko: message.ko,
             zh: message.zh ?? null,
+            ja: message.ja ?? null,
             status: message.status,
             provider: message.provider,
             latencyMs: message.latency_ms,

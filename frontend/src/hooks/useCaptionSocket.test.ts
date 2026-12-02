@@ -110,3 +110,43 @@ describe("an English-to-Chinese phrase", () => {
     expect(errored.zh ?? null).toBeNull();
   });
 });
+
+describe("the Japanese directions", () => {
+  it("keeps an arrived en translation when a later transcript refines ja", () => {
+    const current = existing({ en: "hello", ko: null, ja: "こんにちは", status: "final" });
+    const merged = mergePhrase(current, {
+      phraseId: 0, en: null, ko: null, ja: "こんにちは、皆さん",
+      status: "interim", provider: null, latencyMs: null,
+    });
+    expect(merged.en).toBe("hello");
+    expect(merged.ja).toBe("こんにちは、皆さん");
+    expect(merged.status).toBe("final");
+  });
+
+  it("clears en but keeps the Japanese source on a ja>en error", () => {
+    const current = existing({
+      en: "[stale provisional]", ko: null, ja: "こんにちは",
+      status: "provisional", provider: "groq", latencyMs: 9,
+    });
+    const errored = applyPhraseError(current, "boom", "ja>en");
+    expect(errored.ja).toBe("こんにちは");
+    expect(errored.en).toBeNull();
+    expect(errored.status).toBe("error");
+  });
+
+  it("clears ja but keeps the English source on an en>ja error", () => {
+    const current = existing({
+      en: "hello", ko: null, ja: "[stale provisional]",
+      status: "provisional", provider: "groq", latencyMs: 9,
+    });
+    const errored = applyPhraseError(current, "boom", "en>ja");
+    expect(errored.en).toBe("hello");
+    expect(errored.ja).toBeNull();
+  });
+
+  it("never touches ja when a Korean direction errors", () => {
+    const current = existing({ en: "hello", ko: "안녕", status: "provisional" });
+    const errored = applyPhraseError(current, "boom", "en>ko");
+    expect(errored.ja ?? null).toBeNull();
+  });
+});

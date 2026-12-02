@@ -100,7 +100,7 @@ export function TranscriptView({ phrases, fontSize, providers, direction }: Prop
                     {String(phrase.phraseId + 1).padStart(2, "0")}
                   </div>
                   <div className="caption-col source">
-                    <p>{sourceTextOf(phrase, direction) ?? ""}</p>
+                    <p lang={direction.sourceHtmlLang}>{sourceTextOf(phrase, direction) ?? ""}</p>
                     <span className={`language-tag lang-${direction.sourceLang}`}>
                       {direction.sourceLang.toUpperCase()}
                     </span>

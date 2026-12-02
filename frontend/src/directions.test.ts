@@ -21,13 +21,13 @@ const phrase = (over: Partial<Phrase> = {}): Phrase => ({
 });
 
 describe("the direction constant", () => {
-  it("mirrors the backend's three ids exactly", () => {
+  it("mirrors the backend's five ids exactly", () => {
     // This list is a deliberate mirror of the backend's DIRECTIONS registry
     // rather than a fetched endpoint: unlike providers, whose availability
     // varies with configured API keys, the direction set has no runtime
     // variance. If the backend ever grows another, this is the second of
     // the two places to edit.
-    expect(DIRECTIONS.map((d) => d.id).sort()).toEqual(["en>ko", "en>zh", "ko>en"]);
+    expect(DIRECTIONS.map((d) => d.id).sort()).toEqual(["en>ja", "en>ko", "en>zh", "ja>en", "ko>en"]);
   });
 
   it("defaults to English to Korean, matching the backend default", () => {
@@ -131,5 +131,40 @@ describe("reading an English-to-Chinese phrase", () => {
   it("treats a missing zh field as no translation yet", () => {
     const p = phrase({ en: "hello", ko: null });
     expect(targetTextOf(p, enZh)).toBeNull();
+  });
+});
+
+describe("the Japanese directions", () => {
+  const jaEn = directionById("ja>en");
+  const enJa = directionById("en>ja");
+
+  it("describes Japanese to English", () => {
+    expect(jaEn.id).toBe("ja>en");
+    expect(jaEn.sourceLang).toBe("ja");
+    expect(jaEn.targetLang).toBe("en");
+  });
+
+  it("describes English to Japanese with a Japanese glyph set and placeholder", () => {
+    expect(enJa.id).toBe("en>ja");
+    expect(enJa.sourceLang).toBe("en");
+    expect(enJa.targetLang).toBe("ja");
+    expect(enJa.targetHtmlLang).toBe("ja");
+    expect(enJa.translatingPlaceholder).toBe("翻訳中…");
+  });
+
+  it("tags the spoken Japanese so it gets a Japanese glyph set too", () => {
+    expect(jaEn.sourceHtmlLang).toBe("ja");
+    expect(enJa.sourceHtmlLang).toBe("en");
+  });
+
+  it("reads the ja slot as the source when translating into English", () => {
+    const p = phrase({ en: "hello", ko: null, ja: "こんにちは" });
+    expect(sourceTextOf(p, jaEn)).toBe("こんにちは");
+    expect(targetTextOf(p, jaEn)).toBe("hello");
+  });
+
+  it("treats a missing ja field as no translation yet", () => {
+    const p = phrase({ en: "hello", ko: null });
+    expect(targetTextOf(p, enJa)).toBeNull();
   });
 });
