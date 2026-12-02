@@ -38,6 +38,7 @@ def test_caption_out_serializes_with_provider_and_latency():
         "en": "hello",
         "ko": "안녕하세요",
         "zh": None,
+        "ja": None,
         "status": "final",
         "provider": "anthropic",
         "latency_ms": 420,
@@ -116,3 +117,27 @@ def test_caption_out_accepts_an_english_chinese_pair():
 def test_transcript_out_serializes_the_zh_slot_too():
     dumped = TranscriptOut(phrase_id=0, en="hello").model_dump()
     assert "zh" in dumped and dumped["zh"] is None
+
+
+def test_caption_out_accepts_an_english_japanese_pair():
+    payload = CaptionOut(
+        phrase_id=0, en="hello", ja="こんにちは",
+        status="final", provider="anthropic", latency_ms=10,
+    ).model_dump()
+    assert (payload["en"], payload["ko"], payload["zh"], payload["ja"]) == (
+        "hello", None, None, "こんにちは",
+    )
+
+
+def test_caption_out_rejects_three_slots_including_ja():
+    with pytest.raises(ValidationError):
+        CaptionOut(
+            phrase_id=0, en="hello", zh="你好", ja="こんにちは",
+            status="final", provider="anthropic", latency_ms=10,
+        )
+
+
+def test_transcript_out_serializes_the_ja_slot_too():
+    dumped = TranscriptOut(phrase_id=0, ja="こんにちは").model_dump()
+    assert dumped["ja"] == "こんにちは"
+    assert (dumped["en"], dumped["ko"], dumped["zh"]) == (None, None, None)

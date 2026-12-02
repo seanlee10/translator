@@ -3,8 +3,10 @@ import pytest
 from app.config import Settings
 from app.direction import (
     DIRECTIONS,
+    EN_TO_JA,
     EN_TO_KO,
     EN_TO_ZH,
+    JA_TO_EN,
     KO_TO_EN,
     Direction,
     resolve_direction,
@@ -21,8 +23,10 @@ def make_settings(**overrides) -> Settings:
     return Settings(_env_file=None, **base)
 
 
-def test_the_registry_holds_exactly_the_three_known_directions():
-    assert set(DIRECTIONS) == {"en>ko", "ko>en", "en>zh"}
+def test_the_registry_holds_exactly_the_five_known_directions():
+    assert set(DIRECTIONS) == {"en>ko", "ko>en", "en>zh", "ja>en", "en>ja"}
+    assert DIRECTIONS["ja>en"] is JA_TO_EN
+    assert DIRECTIONS["en>ja"] is EN_TO_JA
     assert DIRECTIONS["en>ko"] is EN_TO_KO
     assert DIRECTIONS["ko>en"] is KO_TO_EN
     assert DIRECTIONS["en>zh"] is EN_TO_ZH
@@ -64,14 +68,45 @@ def test_en_to_zh_transcribes_english_and_targets_taiwanese_traditional_chinese(
     assert "Simplified" in EN_TO_ZH.target_rule
 
 
-def test_only_the_chinese_direction_carries_a_target_rule():
-    assert EN_TO_KO.target_rule == ""
-    assert KO_TO_EN.target_rule == ""
+def test_only_the_chinese_and_japanese_targets_carry_a_target_rule():
+    assert {d.id for d in DIRECTIONS.values() if d.target_rule} == {"en>zh", "en>ja"}
+
+
+def test_ja_to_en_transcribes_japanese_and_applies_no_register():
+    assert JA_TO_EN.deepgram_language == "ja"
+    assert (JA_TO_EN.source_slot, JA_TO_EN.target_slot) == ("ja", "en")
+    assert JA_TO_EN.applies_register is False
+    assert JA_TO_EN.target_rule == ""
+
+
+def test_en_to_ja_transcribes_english_and_asks_for_polite_japanese():
+    assert EN_TO_JA.deepgram_language == "en"
+    assert (EN_TO_JA.source_slot, EN_TO_JA.target_slot) == ("en", "ja")
+    # A fixed polite-form rule stands in for a register knob.
+    assert EN_TO_JA.applies_register is False
+    assert "です" in EN_TO_JA.target_rule and "ます" in EN_TO_JA.target_rule
+
+
+def test_to_slots_maps_japanese_both_ways():
+    assert JA_TO_EN.to_slots("こんにちは", "hello") == {
+        "en": "hello", "ko": None, "zh": None, "ja": "こんにちは",
+    }
+    assert EN_TO_JA.to_slots("hello", "こんにちは") == {
+        "en": "hello", "ko": None, "zh": None, "ja": "こんにちは",
+    }
+    assert JA_TO_EN.to_slots("こんにちは", None) == {
+        "en": None, "ko": None, "zh": None, "ja": "こんにちは",
+    }
+
+
+def test_no_non_japanese_direction_ever_fills_the_ja_slot():
+    for direction in (EN_TO_KO, KO_TO_EN, EN_TO_ZH):
+        assert direction.to_slots("x", "y")["ja"] is None
 
 
 def test_to_slots_puts_english_first_when_translating_into_korean():
     assert EN_TO_KO.to_slots("hello there", "안녕하세요") == {
-        "en": "hello there", "ko": "안녕하세요", "zh": None,
+        "en": "hello there", "ko": "안녕하세요", "zh": None, "ja": None,
     }
 
 
@@ -80,19 +115,19 @@ def test_to_slots_puts_korean_first_when_translating_into_english():
     # English text regardless of which side was spoken. This is the single
     # place that mapping is decided.
     assert KO_TO_EN.to_slots("안녕하세요", "hello there") == {
-        "en": "hello there", "ko": "안녕하세요", "zh": None,
+        "en": "hello there", "ko": "안녕하세요", "zh": None, "ja": None,
     }
 
 
 def test_to_slots_puts_chinese_in_the_zh_slot_and_leaves_ko_empty():
     assert EN_TO_ZH.to_slots("hello there", "你好") == {
-        "en": "hello there", "ko": None, "zh": "你好",
+        "en": "hello there", "ko": None, "zh": "你好", "ja": None,
     }
 
 
 def test_no_direction_but_en_to_zh_ever_fills_the_zh_slot():
     # Regression guard: adding zh must not leak into the Korean directions.
-    for direction in (EN_TO_KO, KO_TO_EN):
+    for direction in (EN_TO_KO, KO_TO_EN, JA_TO_EN, EN_TO_JA):
         assert direction.to_slots("x", "y")["zh"] is None
 
 
@@ -100,9 +135,9 @@ def test_to_slots_leaves_the_target_slot_empty_for_an_untranslated_transcript():
     # This is the TranscriptOut case: Deepgram text exists, translation does
     # not yet. The source slot must still be populated, because it is what
     # keeps a row on screen when the translation later fails.
-    assert EN_TO_KO.to_slots("hello", None) == {"en": "hello", "ko": None, "zh": None}
-    assert KO_TO_EN.to_slots("안녕", None) == {"en": None, "ko": "안녕", "zh": None}
-    assert EN_TO_ZH.to_slots("hello", None) == {"en": "hello", "ko": None, "zh": None}
+    assert EN_TO_KO.to_slots("hello", None) == {"en": "hello", "ko": None, "zh": None, "ja": None}
+    assert KO_TO_EN.to_slots("안녕", None) == {"en": None, "ko": "안녕", "zh": None, "ja": None}
+    assert EN_TO_ZH.to_slots("hello", None) == {"en": "hello", "ko": None, "zh": None, "ja": None}
 
 
 def test_resolve_direction_accepts_a_known_id_with_no_error():

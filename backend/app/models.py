@@ -9,10 +9,10 @@ ProviderName = Literal["anthropic", "groq", "xai"]
 # and imported into config.py — a duplicated literal means adding a
 # direction takes three edits instead of two, and a missed copy fails
 # silently rather than loudly.
-DirectionName = Literal["en>ko", "ko>en", "en>zh"]
+DirectionName = Literal["en>ko", "ko>en", "en>zh", "ja>en", "en>ja"]
 # The wire's LANGUAGE slots. One field per language on TranscriptOut and
 # CaptionOut; Direction.to_slots is the only place text is mapped onto them.
-LanguageSlot = Literal["en", "ko", "zh"]
+LanguageSlot = Literal["en", "ko", "zh", "ja"]
 
 # ---- Internal domain types (never cross the wire directly) ----
 
@@ -79,8 +79,8 @@ class TranscriptOut(BaseModel):
     """Source text only, published the instant Deepgram produces it. No API cost.
 
     Exactly one slot is populated, chosen by Direction.to_slots: `en` always
-    holds English, `ko` always Korean and `zh` always Chinese, whichever was
-    spoken. All are optional because only the source side exists at this
+    holds English, `ko` always Korean, `zh` always Chinese and `ja` always
+    Japanese, whichever was spoken. All are optional because only the source side exists at this
     point — the translation has not been attempted yet.
 
     This event is what guarantees a row exists with the correct SOURCE text
@@ -94,6 +94,7 @@ class TranscriptOut(BaseModel):
     en: str | None = None
     ko: str | None = None
     zh: str | None = None
+    ja: str | None = None
     status: Literal["interim"] = "interim"
 
 
@@ -112,13 +113,14 @@ class CaptionOut(BaseModel):
     en: str | None = None
     ko: str | None = None
     zh: str | None = None
+    ja: str | None = None
     status: Literal["provisional", "final"]
     provider: ProviderName
     latency_ms: int
 
     @model_validator(mode="after")
     def _exactly_two_slots(self) -> "CaptionOut":
-        filled = [s for s in (self.en, self.ko, self.zh) if s is not None]
+        filled = [s for s in (self.en, self.ko, self.zh, self.ja) if s is not None]
         if len(filled) != 2:
             raise ValueError(
                 "a caption carries exactly two language slots (source and "

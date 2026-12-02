@@ -16,8 +16,10 @@ from app.models import DirectionName, LanguageSlot
 __all__ = [
     "Direction",
     "DIRECTIONS",
+    "EN_TO_JA",
     "EN_TO_KO",
     "EN_TO_ZH",
+    "JA_TO_EN",
     "KO_TO_EN",
     "resolve_direction",
 ]
@@ -28,9 +30,9 @@ class Direction:
     """One translation direction and everything derived from it."""
 
     id: DirectionName
-    # Deepgram's `language` connect parameter. Korean is supported on
-    # nova-3 for streaming, so no model change is needed for either value.
-    # No direction transcribes Chinese: zh>en is deliberately not offered.
+    # Deepgram's `language` connect parameter. Korean and Japanese are
+    # supported on nova-3 for streaming, so no model change is needed for any
+    # value. No direction transcribes Chinese: zh>en is deliberately not offered.
     deepgram_language: str
     # The wire LANGUAGE slots the spoken and the produced text land in.
     source_slot: LanguageSlot
@@ -42,7 +44,8 @@ class Direction:
     # prompt only when Korean is the side being produced. English has no
     # equivalent axis and deliberately gets no knob of its own.
     applies_register: bool
-    # Extra system-prompt rule for this target, or "". Used for Chinese,
+    # Extra system-prompt rule for this target, or "". Used for Japanese
+    # (a fixed polite form in place of a register knob) and for Chinese,
     # where naming the language is not enough: the audience is in Taiwan, so
     # Simplified characters or Mainland vocabulary are wrong even when the
     # translation is otherwise correct.
@@ -51,11 +54,12 @@ class Direction:
     def to_slots(
         self, source_text: str, translated_text: str | None
     ) -> dict[LanguageSlot, str | None]:
-        """Map (source, translated) onto the en/ko/zh LANGUAGE slots.
+        """Map (source, translated) onto the en/ko/zh/ja LANGUAGE slots.
 
         Returns every slot, ready to splat into TranscriptOut / CaptionOut.
-        `en` always carries English, `ko` Korean and `zh` Chinese, whichever
-        was actually spoken; the slot this direction does not use is None.
+        `en` always carries English, `ko` Korean, `zh` Chinese and `ja`
+        Japanese, whichever was actually spoken; slots this direction does not
+        use are None.
         Keeping the slots tied to languages rather than roles keeps existing
         Arize attributes and benchmark JSON comparable across directions.
 
@@ -67,7 +71,9 @@ class Direction:
         This is the ONLY place the mapping is decided. Re-deriving it at a
         call site is how the two sides silently disagree.
         """
-        slots: dict[LanguageSlot, str | None] = {"en": None, "ko": None, "zh": None}
+        slots: dict[LanguageSlot, str | None] = {
+            "en": None, "ko": None, "zh": None, "ja": None,
+        }
         slots[self.source_slot] = source_text
         slots[self.target_slot] = translated_text
         return slots
@@ -108,10 +114,38 @@ EN_TO_ZH = Direction(
     ),
 )
 
+JA_TO_EN = Direction(
+    id="ja>en",
+    deepgram_language="ja",
+    source_slot="ja",
+    target_slot="en",
+    source_label="Japanese",
+    target_label="English",
+    applies_register=False,
+)
+
+EN_TO_JA = Direction(
+    id="en>ja",
+    deepgram_language="en",
+    source_slot="en",
+    target_slot="ja",
+    source_label="English",
+    target_label="Japanese",
+    # Captions for a general audience read best in polite form, so it is a
+    # fixed rule rather than a knob like korean_register.
+    applies_register=False,
+    target_rule=(
+        "- Write natural Japanese in polite form (です/ます調), using kanji "
+        "and kana as a native speaker would. Never use romaji.\n"
+    ),
+)
+
 DIRECTIONS: dict[DirectionName, Direction] = {
     EN_TO_KO.id: EN_TO_KO,
     KO_TO_EN.id: KO_TO_EN,
     EN_TO_ZH.id: EN_TO_ZH,
+    JA_TO_EN.id: JA_TO_EN,
+    EN_TO_JA.id: EN_TO_JA,
 }
 
 

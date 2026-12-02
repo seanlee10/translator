@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from pydantic import BaseModel
 
 from app.config import Settings
-from app.direction import EN_TO_KO, EN_TO_ZH, KO_TO_EN
+from app.direction import EN_TO_KO, EN_TO_ZH, JA_TO_EN, KO_TO_EN
 from app.models import (
     CaptionOut,
     ErrorOut,
@@ -756,6 +756,32 @@ async def test_english_to_chinese_fills_en_and_zh_and_never_ko():
     assert (transcript.en, transcript.ko, transcript.zh) == ("hello", None, None)
     caption = [m for m in emitted if isinstance(m, CaptionOut)][0]
     assert (caption.en, caption.ko, caption.zh) == ("hello", None, "你好")
+    assert caption.status == "final"
+
+
+async def test_japanese_to_english_fills_ja_and_en_only():
+    emitted = []
+
+    async def emit(message):
+        emitted.append(message)
+
+    async def translate(text, context):
+        return TranslationResult(text="hello", provider="anthropic", latency_ms=12)
+
+    pipeline = Pipeline(translate, emit, make_settings(), JA_TO_EN)
+    await pipeline.start()
+    await pipeline.handle(TranscriptEvent(phrase_id=0, text="こんにちは", is_final=True))
+    await pipeline.drain()
+    await pipeline.aclose()
+
+    transcript = [m for m in emitted if isinstance(m, TranscriptOut)][0]
+    assert (transcript.en, transcript.ko, transcript.zh, transcript.ja) == (
+        None, None, None, "こんにちは",
+    )
+    caption = [m for m in emitted if isinstance(m, CaptionOut)][0]
+    assert (caption.en, caption.ko, caption.zh, caption.ja) == (
+        "hello", None, None, "こんにちは",
+    )
     assert caption.status == "final"
 
 

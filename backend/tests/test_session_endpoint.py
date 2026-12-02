@@ -194,6 +194,7 @@ def test_a_scripted_utterance_produces_transcript_then_caption():
             "en": "hel",
             "ko": None,
             "zh": None,
+            "ja": None,
             "status": "interim",
         }
         # The final's English is published before it is enqueued for
@@ -205,6 +206,7 @@ def test_a_scripted_utterance_produces_transcript_then_caption():
             "en": "hello there",
             "ko": None,
             "zh": None,
+            "ja": None,
             "status": "interim",
         }
         assert ws.receive_json() == {
@@ -213,6 +215,7 @@ def test_a_scripted_utterance_produces_transcript_then_caption():
             "en": "hello there",
             "ko": "[anthropic]hello there",
             "zh": None,
+            "ja": None,
             "status": "final",
             "provider": "anthropic",
             "latency_ms": 7,
@@ -319,6 +322,7 @@ def test_the_translate_interims_toggle_actually_changes_behavior():
             "en": "hel",
             "ko": None,
             "zh": None,
+            "ja": None,
             "status": "interim",
         }
 
@@ -335,6 +339,7 @@ def test_the_translate_interims_toggle_actually_changes_behavior():
         "en": "hello",
         "ko": "[anthropic]hello",
         "zh": None,
+        "ja": None,
         "status": "final",
         "provider": "anthropic",
         "latency_ms": 7,
@@ -518,6 +523,7 @@ def test_translate_interims_false_as_a_json_string_is_not_truthy():
             "en": "hel",
             "ko": None,
             "zh": None,
+            "ja": None,
             "status": "interim",
         }
 
