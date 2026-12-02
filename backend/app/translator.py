@@ -24,16 +24,18 @@ _REGISTER_RULE = "- Use the {register} speech level consistently.\n"
 
 # Models label their output in the TARGET language, so both sides are needed:
 # "한국어:" only ever appears going into Korean, "English:" only going into
-# English, the Chinese ones only going into Chinese. "translation:" is
+# English, the Chinese ones only going into Chinese, the Japanese ones only
+# going into Japanese (or "英語:" going into English). "translation:" is
 # direction-neutral. Longer prefixes come before their own prefixes
 # ("traditional chinese:" before "chinese:") so the whole label is stripped.
-# Full-width colons are listed too: Chinese output often uses "：".
+# Full-width colons are listed too: Chinese and Japanese output often use "：".
 _LABEL_PREFIXES = (
     "korean:",
     "english:",
     "traditional chinese (taiwan):",
     "traditional chinese:",
     "chinese:",
+    "japanese:",
     "translation:",
     "번역:",
     "한국어:",
@@ -44,6 +46,12 @@ _LABEL_PREFIXES = (
     "中文：",
     "翻譯:",
     "翻譯：",
+    "日本語:",
+    "日本語：",
+    "翻訳:",
+    "翻訳：",
+    "英語:",
+    "英語：",
 )
 _QUOTE_PAIRS = {'"': '"', "'": "'", "“": "”", "‘": "’"}
 _THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -83,7 +91,7 @@ def build_user_prompt(
     if context:
         # Ordered source-then-target: the model reads the pair in the same
         # order it is being asked to produce one. Tags name the LANGUAGE
-        # (EN:/KO:/ZH:), taken from the direction's slots.
+        # (EN:/KO:/ZH:/JA:), taken from the direction's slots.
         src = direction.source_slot.upper()
         tgt = direction.target_slot.upper()
         lines = "\n".join(f"{src}: {p.source}\n{tgt}: {p.target}" for p in context)

@@ -259,3 +259,22 @@ def test_chinese_context_lines_are_tagged_en_then_zh():
 )
 def test_clean_output_strips_chinese_labels(raw):
     assert clean_output(raw) == "你好"
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Japanese: こんにちは",
+        "日本語：こんにちは",
+        "日本語: こんにちは",
+        "翻訳：こんにちは",
+        "翻訳: こんにちは",
+    ],
+)
+def test_clean_output_strips_japanese_labels(raw):
+    assert clean_output(raw) == "こんにちは"
+
+
+def test_clean_output_strips_the_japanese_label_for_english_going_into_english():
+    # ja>en output labelled in Japanese ("英語" = English).
+    assert clean_output("英語：hello") == "hello"
