@@ -95,34 +95,36 @@ export function Controls(props: Props) {
 
       <section className="control-section">
         <div className="section-label">
-          <span>Direction</span>
+          <label htmlFor="direction">Direction</label>
           <span className="section-value">
             {props.active ? "Locked while listening" : ""}
           </span>
         </div>
-        <div className="model-toggle" role="group" aria-label="Translation direction">
-          {DIRECTIONS.map((d) => (
-            <button
-              key={d.id}
-              className={props.direction === d.id ? "selected" : ""}
-              onClick={() => props.onDirection(d.id)}
-              // Deepgram's language is fixed at connect time and this app
-              // has no reconnect path, so the direction genuinely cannot
-              // change mid-session — the same reason the microphone select
-              // is disabled while active. Disabling says so honestly
-              // instead of letting the click be silently rejected by the
-              // server.
-              disabled={props.active}
-            >
-              <strong>{d.label}</strong>
-            </button>
-          ))}
+        <div className="select-wrap">
+          <span className="field-icon" aria-hidden="true">⇄</span>
+          <select
+            id="direction"
+            value={props.direction}
+            onChange={(e) => props.onDirection(e.target.value as DirectionId)}
+            // Deepgram's language is fixed at connect time and this app has
+            // no reconnect path, so the direction genuinely cannot change
+            // mid-session — the same reason the microphone select is
+            // disabled while active. Disabling says so honestly instead of
+            // letting the change be silently rejected by the server.
+            disabled={props.active}
+          >
+            {DIRECTIONS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </select>
         </div>
       </section>
 
       <section className="control-section">
         <div className="section-label">
-          <span>Translation model</span>
+          <label htmlFor="model">Translation model</label>
           <span className="section-value">
             {props.providers.find((p) => p.id === props.provider)?.label ?? ""}
           </span>
@@ -136,21 +138,22 @@ export function Controls(props: Props) {
                 : "No translation model is configured on the server. Transcription will still work, but captions won't be translated."}
           </p>
         ) : (
-          <div className="model-toggle" role="group" aria-label="Translation model">
-            {props.providers.map((p) => (
-              <button
-                key={p.id}
-                className={props.provider === p.id ? "selected" : ""}
-                onClick={() => props.onProvider(p.id)}
-              >
-                <span className={`model-orb ${p.id}-orb`}>
-                  {p.label.charAt(0).toUpperCase()}
-                </span>
-                <span>
-                  <strong>{p.label}</strong>
-                </span>
-              </button>
-            ))}
+          <div className="select-wrap">
+            <span className="field-icon" aria-hidden="true">✦</span>
+            {/* Deliberately NOT disabled while listening: switching models
+                mid-session to compare them on the same speech is the point. */}
+            <select
+              id="model"
+              value={props.provider ?? ""}
+              onChange={(e) => props.onProvider(e.target.value)}
+            >
+              {props.provider === null && <option value="">Choose a model</option>}
+              {props.providers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
           </div>
         )}
       </section>
